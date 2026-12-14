@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="P.R.I.S.M. Originality Checker — find copied and paraphrased passages in a paper and attribute them to your reference sources.">
+    <!-- Backend location. Leave empty to use the same origin (production, behind the reverse proxy);
+         localhost falls back to :8000 for development. Set explicitly for a split deployment. -->
+    <meta name="prism-api-base" content="">
+    <title>PRISM Kiosk — Originality Checker</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="app-shell">
+
+    <!-- ═══════════ SIDEBAR ═══════════ -->
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="brand-mark" aria-hidden="true">
+                <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+                    <path d="M16 3L28 10V22L16 29L4 22V10L16 3Z" stroke="url(#bg)" stroke-width="1.8" fill="url(#bgf)"/>
+                    <path d="M16 10L22 13.5V20.5L16 24L10 20.5V13.5L16 10Z" stroke="url(#bg)" stroke-width="1.4" fill="none"/>
+                    <circle cx="16" cy="17" r="2.4" fill="url(#bg)"/>
+                    <defs>
+                        <linearGradient id="bg" x1="4" y1="3" x2="28" y2="29"><stop stop-color="#6366f1"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient>
+                        <linearGradient id="bgf" x1="4" y1="3" x2="28" y2="29"><stop stop-color="#6366f1" stop-opacity="0.08"/><stop offset="1" stop-color="#0ea5e9" stop-opacity="0.08"/></linearGradient>
+                    </defs>
+                </svg>
+            </span>
+            <div class="brand-text">
+                <span class="brand-name">P.R.I.S.M.</span>
+                <span class="brand-sub">Originality Checker</span>
+            </div>
+        </div>
+
+        <nav class="nav" aria-label="Sections">
+            <span class="nav-label">Workflow</span>
+            <button class="nav-tab active" type="button" id="nav-check">
+                <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                <span class="nav-txt">Originality Check</span>
+            </button>
+            <button class="nav-tab" type="button" id="nav-results" disabled>
+                <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15l2 2 4-4"/></svg>
+                <span class="nav-txt">Results</span>
+            </button>
+
+        </nav>
+
+        <div class="sidebar-foot">
+            <div class="engine-chip">
+                <span class="dot-pulse"></span>
+                <div>
+                    <span class="engine-title">Matching engine</span>
+                    <span class="engine-sub">n-gram + sentence embeddings</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ═══════════ MAIN ═══════════ -->
+    <div class="main">
+        <header class="topbar">
+            <div class="topbar-lead">
+                <h1 class="topbar-title" id="topbar-title">Originality Check</h1>
+                <p class="topbar-desc" id="topbar-desc">Find copied &amp; paraphrased passages and their sources</p>
+            </div>
+            <div class="topbar-actions">
+                <a class="btn btn-ghost" id="api-docs-link" href="/docs" target="_blank" rel="noopener">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>
+                    API
+                </a>
+                <button class="btn btn-primary" id="btn-new-check" style="display:none;">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                    New check
+                </button>
+            </div>
+        </header>
+
+        <main id="app-main">
+
+            <!-- ═══════ UPLOAD VIEW ═══════ -->
+            <section class="check-view active" id="view-upload">
+                <div class="check-hero">
+                    <span class="eyebrow">Source-attribution plagiarism</span>
+                    <h2 class="hero-title">Check your writing against <span class="grad">your sources</span></h2>
+                    <p class="hero-subtitle">Upload your paper and the references it draws on. P.R.I.S.M. finds copied and paraphrased passages, shows exactly where they are, and links each to its source. Your files are processed on the PRISM server, kept in memory only while the check runs, and never used for anything else.</p>
+                </div>
+
+                <div class="check-grid">
+                    <!-- Paper -->
+                    <div class="upload-card">
+                        <div class="upload-card-head">
+                            <span class="uc-step">1</span>
+                            <div>
+                                <h3>Your paper</h3>
+                                <p>The document to check</p>
+                            </div>
+                        </div>
+                        <div class="drop-zone compact" id="paper-drop">
+                            <input type="file" id="paper-input" accept=".pdf,.txt,.md" hidden>
+                            <div class="drop-zone-inner">
+                                <div class="drop-icon">
+                                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+                                </div>
+                                <p class="drop-text">Drop your paper</p>
+                                <p class="drop-hint">PDF, TXT or Markdown</p>
+                            </div>
+                        </div>
+                        <div class="chip-list" id="paper-chip"></div>
+                    </div>
+
+                    <!-- References -->
+                    <div class="upload-card">
+                        <div class="upload-card-head">
+                            <span class="uc-step">2</span>
+                            <div>
+                                <h3>Reference sources</h3>
+                                <p>Papers to compare against <span class="opt">(optional with academic search)</span></p>
+                            </div>
+                        </div>
+                        <div class="drop-zone compact" id="refs-drop">
+                            <input type="file" id="refs-input" accept=".pdf,.txt,.md" multiple hidden>
+                            <div class="drop-zone-inner">
+                                <div class="drop-icon">
+                                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 11v6M9 14h6"/></svg>
+                                </div>
+                                <p class="drop-text">Add reference files</p>
+                                <p class="drop-hint">PDF, TXT or Markdown · multiple</p>
+                            </div>
+                        </div>
+                        <div class="chip-list" id="refs-list"></div>
+                    </div>
+                </div>
+
+                <label class="academic-toggle" for="academic-toggle">
+                    <input type="checkbox" id="academic-toggle">
+                    <span class="at-switch" aria-hidden="true"></span>
+                    <span class="at-text">
+                        <strong>Also search open-access academic databases</strong>
+                        <span>Check against OpenAlex and arXiv when you don't have the source files (matches the open-access <em>full text</em> where a PDF is available, otherwise the abstract). A few short excerpts of your paper are sent to those services as search queries.</span>
+                    </span>
+                </label>
+
+                <button class="btn-analyze" id="btn-check" disabled>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                    <span>Check originality</span>
+                </button>
+                <p class="api-status" id="api-status" data-state="checking" role="status" aria-live="polite">
+                    <span class="api-dot" aria-hidden="true"></span><span id="api-status-text">Connecting to the checker…</span>
+                </p>
+
+                <div class="check-progress" id="check-progress" style="display:none;">
+                    <div class="progress-header">
+                        <span class="progress-label" id="check-progress-label">Analyzing…</span>
+                    </div>
+                    <div class="progress-track"><div class="progress-fill indeterminate"></div></div>
+                    <p class="muted" style="text-align:center;">Matching passages against your sources. Long papers, many references or an academic search can take a minute or two.</p>
+                </div>
+
+                <div class="error-card" id="check-error" style="display:none;">
+                    <div class="error-icon">
+                        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+                    </div>
+                    <p class="error-message" id="check-error-msg"></p>
+                    <button class="btn btn-secondary" id="btn-check-retry">Try again</button>
+                </div>
+
+                <p class="hero-disclaimer">
+                    A self-check aid — <strong>not a verdict</strong>. "Matches" are passages similar to your reference
+                    sources; review each in context. Similarity is not proof of misconduct.
+                </p>
+            </section>
+
+            <!-- ═══════ RESULTS VIEW ═══════ -->
+            <section class="check-view" id="view-results">
+                <div id="results-content"></div>
+            </section>
+
+            <footer id="app-footer">
+                <p>P.R.I.S.M. — Originality Checker</p>
+                <p class="footer-sub">Verbatim (n-gram) &amp; paraphrase (sentence-embedding) matching · source-attributed · a self-check aid, not a verdict</p>
+            </footer>
+        </main>
+    </div>
+</div>
+
+    <script src="js/check.js"></script>
+</body>
+</html>

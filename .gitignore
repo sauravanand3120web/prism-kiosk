@@ -1,0 +1,64 @@
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+!.env.kiosk.example
+venv/
+.venv/
+node_modules/
+uploads/
+data/*.sqlite3
+data/*.sqlite3-*
+backend/data/*.sqlite3*
+*.pdf
+!tests/*.pdf
+
+# Secrets (belt-and-suspenders — never commit real credentials)
+*.pem
+*.key
+secrets.*
+credentials.json
+mosquitto/password_file
+mosquitto/acl
+
+# Generated eval artifacts + fetched datasets (regenerated; numbers live in docs/PROGRESS.md)
+backend/eval/results/
+backend/eval/data/*/
+!backend/eval/data/sample/
+
+# Local model / HF caches (should live in the user cache, never the repo)
+.cache/
+*.onnx
+
+# Tooling + OS noise
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.ipynb_checkpoints/
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# PAN-2023 style-change corpus: wrong task for PRISM (ADR-0016) and not ours to redistribute.
+# Kept on disk for the legacy research record only — never tracked.
+pan23-multi-author-analysis/
+research/datasets/pan/
+
+# Editor / assistant tooling that is not part of the product
+.gemini/
+.claude/
+
+# E2E screenshots (regenerated every run)
+e2e/shots/
+
+# Vercel build output of the static frontend (frontend/scripts/vercel-build.mjs, ADR-0034)
+frontend/dist/
+
+# Local Windows Mosquitto runtime files
+mosquitto/local.conf
+mosquitto/data/

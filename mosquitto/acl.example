@@ -1,0 +1,23 @@
+# Replace usernames and device IDs with provisioned values.
+user prism_backend
+topic read prism/device/+/status
+topic read prism/device/+/heartbeat
+topic read prism/device/+/rfid
+topic read prism/device/+/button
+topic read prism/device/+/ack
+topic read prism/device/+/event
+topic write prism/device/+/command
+topic write prism/device/+/progress
+topic write prism/device/+/result
+
+# Example least-privilege ACL for one ESP32. Duplicate per device.
+user kiosk_esp32_01
+topic write prism/device/kiosk-01/status
+topic write prism/device/kiosk-01/heartbeat
+topic write prism/device/kiosk-01/rfid
+topic write prism/device/kiosk-01/button
+topic write prism/device/kiosk-01/ack
+topic write prism/device/kiosk-01/event
+topic read prism/device/kiosk-01/command
+topic read prism/device/kiosk-01/progress
+topic read prism/device/kiosk-01/result

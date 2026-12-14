@@ -1,0 +1,61 @@
+# P.R.I.S.M. backend — image for the Vercel Container Runtime (the public demo, ADR-0034).
+#
+# Same dependency set and same baked model as ./Dockerfile (the VPS image). Only what the
+# platform forces is different, so keep the two in step — tests/test_deploy_config.py checks
+# the parts that would break silently:
+#
+#   * Listen on $PORT. Vercel routes to port 80 unless the project sets PORT; the project sets
+#     PORT=8000 because this image runs as a non-root user, which cannot bind below 1024.
+#   * One vCPU on Hobby: torch gets one intra-op thread instead of one per *host* core it can see.
+#   * Request bodies are capped at 4.5 MB by the platform, so the app's own caps sit just under it
+#     and the frontend learns them from /health before uploading.
+#   * Nothing outlives a request on a scale-to-zero host: the frontend submits with ?wait=true.
+#   * Vercel's edge overwrites X-Forwarded-For with the real client address, so the per-IP rate
+#     limiter may trust it (otherwise every visitor would share one bucket).
+#   * Plain Dockerfile syntax (no heredocs / syntax directive) so the platform builder needs no
+#     extra frontend image.
+#
+# Site-specific values — PRISM_ALLOWED_ORIGINS, PRISM_DOCS_ENABLED, PORT — are project
+# environment variables, not baked here. See deploy/VERCEL.md.
+
+ARG PYTHON_VERSION=3.12
+
+FROM python:${PYTHON_VERSION}-slim AS builder
+ENV PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+WORKDIR /build
+COPY requirements.lock .
+RUN python -m venv /opt/venv \
+ && /opt/venv/bin/pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.lock
+
+FROM python:${PYTHON_VERSION}-slim AS runtime
+ENV PATH="/opt/venv/bin:$PATH" \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HF_HOME=/models \
+    TOKENIZERS_PARALLELISM=false \
+    OMP_NUM_THREADS=1 \
+    MKL_NUM_THREADS=1 \
+    PORT=8000 \
+    PRISM_ENV=prod \
+    PRISM_LOG_FORMAT=json \
+    PRISM_WARMUP_MODELS=true \
+    PRISM_TRUST_PROXY=true \
+    PRISM_MAX_FILE_BYTES=4194304 \
+    PRISM_MAX_REQUEST_BYTES=4194304 \
+    PRISM_MAX_WAIT_SECONDS=240
+
+RUN groupadd -r prism && useradd -r -g prism -d /app -s /usr/sbin/nologin prism \
+ && mkdir -p /app /models && chown prism:prism /app /models
+
+COPY --from=builder /opt/venv /opt/venv
+WORKDIR /app
+COPY --chown=prism:prism . .
+
+USER prism
+# Bake the bi-encoder so a cold instance never downloads ~470 MB, then pin the hub offline.
+RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('paraphrase-multilingual-MiniLM-L12-v2')"
+ENV HF_HUB_OFFLINE=1
+
+EXPOSE 8000
+CMD ["sh", "-c", "exec uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --proxy-headers --forwarded-allow-ips '*' --no-access-log"]

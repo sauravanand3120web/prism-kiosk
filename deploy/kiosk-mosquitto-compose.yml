@@ -1,0 +1,16 @@
+# Local/lab MQTT broker for PRISM Kiosk. Create mosquitto/password_file and
+# mosquitto/acl before starting; never expose port 1883 to the public internet.
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: prism-kiosk-mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+    volumes:
+      - ../mosquitto/docker.conf:/mosquitto/config/mosquitto.conf:ro
+      - ../mosquitto/acl:/mosquitto/config/acl:ro
+      - ../mosquitto/password_file:/mosquitto/config/password_file:ro
+      - mosquitto_data:/mosquitto/data
+volumes:
+  mosquitto_data:

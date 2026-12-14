@@ -1,0 +1,6 @@
+# Install on Raspberry Pi/laptop for PRISM Kiosk OCR and MQTT support.
+-r requirements.txt
+paho-mqtt==2.1.0
+opencv-python-headless==4.11.0.86
+pytesseract==0.3.13
+Pillow==13.0.0

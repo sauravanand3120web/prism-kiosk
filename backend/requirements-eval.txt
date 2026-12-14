@@ -1,0 +1,8 @@
+# Public-dataset benchmark harness (eval/): what CI's benchmark job installs.
+#   pip install -r requirements-eval.txt
+# Pinned on purpose. Unpinned, `datasets` floated to a release whose pyarrow (26) requires NumPy >= 2,
+# while the app pins numpy==1.26.4 -- `import datasets` failed and the gate went red (2026-11-06).
+# Move these together, and only with a green `python -m eval.run_pairs stsb mrpc qqp --gate`.
+-r requirements.txt
+datasets==5.0.1
+pyarrow==25.0.1
